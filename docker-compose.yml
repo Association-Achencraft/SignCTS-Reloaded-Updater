@@ -1,0 +1,35 @@
+
+services:
+  signcts-updater:
+    container_name: signcts-updater
+    image: signcts-updater
+    build:
+      context: .
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+    - "./.env:/data/.env"
+    - "./main.py:/data/main.py"
+    - "./sncf.py:/data/sncf.py"
+    depends_on:
+    - redis-cts
+    restart: always
+    networks:
+    - traefik_network
+
+
+  redis-cts:
+    container_name: redis-signcts
+    image: redis:8-alpine
+    restart: always
+    networks:
+    - traefik_network
+    ports:
+      - "192.168.123.102:25333:6379"
+
+
+networks:
+  traefik_network:
+    external: true
+
+
