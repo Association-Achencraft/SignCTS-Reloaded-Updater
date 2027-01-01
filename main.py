@@ -39,10 +39,12 @@ def actualiser(sc):
             idsae = passage['MonitoringRef']
 
             #Un arrêt demandé sans lettre (230) revient avec le code de ses quais (230C, 230D...)
-            #On range donc le passage sous le quai ET sous l'arrêt
-            cles = [idsae]
-            if useRegex(idsae):
-                cles.append(idsae[:-1])
+            #Si le quai est aussi demandé par son nom (GACEN_09), MonitoringRef contient ce nom : seul StopCode garde 230C
+            #On range donc le passage sous le nom, le quai ET l'arrêt
+            quai = passage.get('StopCode') or idsae
+            cles = {idsae, quai}
+            if useRegex(quai):
+                cles.add(quai[:-1])
 
             for cle in cles:
                 if not cle in my_data:
