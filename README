@@ -15,6 +15,10 @@ Les clés qui commencent par `SNCF_` ou `SNCFA_` sont remplies avec les horaires
 
 Les autres clés sont envoyées à la CTS comme avant.
 
+Les trains de Sélestat qui passent par Molsheim sont affichés « Sélestat via Molsheim » (aux départs si Molsheim est après la gare, aux arrivées s'il est avant).
+
+Chaque train porte aussi `aeroport` : vrai s'il dessert Entzheim Aéroport après la gare (départs) ou avant (arrivées). Le plugin s'en sert pour afficher un avion.
+
 Le flux est lu toutes les `SNCF_UPDATE_INTERVAL` secondes (120 par défaut, à régler dans le `.env`). Il pèse environ 14 Mo par lecture, soit environ 10 Go par jour à 120 secondes. Sans clé SNCF dans Redis, il n'est pas téléchargé.
 
 Cette partie tourne à côté de la CTS : si la SNCF ne répond pas, les derniers horaires restent en place et la CTS continue.

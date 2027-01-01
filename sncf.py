@@ -15,6 +15,8 @@ TYPES = {
     "railReplacementCoach": "CAR",
 }
 NB_TRAINS = 10
+MOLSHEIM = "87214577"
+AEROPORT = "87214528"
 
 
 def est_cle_sncf(cle):
@@ -52,20 +54,31 @@ def lire_passage(trajet, arret, sens):
     }
 
 
+def gare_de(arret):
+    return (arret.findtext(f"{NS}StopPointRef") or "").split(":")[-1]
+
+
 def lire_flux(contenu, gares):
     trains = {}
     for _, trajet in ET.iterparse(io.BytesIO(contenu)):
         if trajet.tag != f"{NS}EstimatedVehicleJourney":
             continue
-        for balise in ("RecordedCall", "EstimatedCall"):
-            for arret in trajet.iter(NS + balise):
-                gare = (arret.findtext(f"{NS}StopPointRef") or "").split(":")[-1]
-                if gare not in gares:
+        arrets = [a for balise in ("RecordedCall", "EstimatedCall") for a in trajet.iter(NS + balise)]
+        codes = [gare_de(a) for a in arrets]
+        for i, (arret, gare) in enumerate(zip(arrets, codes)):
+            if gare not in gares:
+                continue
+            for sens in ("depart", "arrivee"):
+                passage = lire_passage(trajet, arret, sens)
+                if passage is None:
                     continue
-                for sens in ("depart", "arrivee"):
-                    passage = lire_passage(trajet, arret, sens)
-                    if passage is not None:
-                        trains.setdefault((sens, gare), []).append(passage)
+                trajet_utile = slice(i + 1, None) if sens == "depart" else slice(i)
+                if passage["destination"] == "Sélestat" and MOLSHEIM in codes[trajet_utile]:
+                    passage["destination"] += " via Molsheim"
+                passage["aeroport"] = any(
+                    gare_de(a) == AEROPORT and a.findtext(f"{NS}Cancellation") != "true" for a in arrets[trajet_utile]
+                )
+                trains.setdefault((sens, gare), []).append(passage)
         trajet.clear()
     return trains
 

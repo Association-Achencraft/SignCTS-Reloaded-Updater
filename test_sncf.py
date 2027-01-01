@@ -58,7 +58,7 @@ class TestPanneau(unittest.TestCase):
         p = panneau("SNCF_87212027", trajet(depart=("16:54", "16:59", "4")))
         self.assertEqual(p, {"type": "train", "sens": "depart", "quai": None, "passages": [{
             "ligne": "TER", "destination": "Saverne", "heure": "01/01/2027 16:59:00",
-            "prevu": "01/01/2027 16:54:00", "voie": "4", "supprime": False}]})
+            "prevu": "01/01/2027 16:54:00", "voie": "4", "supprime": False, "aeroport": False}]})
 
     def test_annule_garde_heure_prevue(self):
         t = panneau("SNCF_87212027", trajet(depart=("17:14", "17:30", None), annule=True))["passages"][0]
@@ -107,6 +107,57 @@ class TestPanneau(unittest.TestCase):
     def test_arret_deja_enregistre(self):
         p = panneau("SNCF_87212027", trajet(depart=("17:00", "17:00", "1"), balise="RecordedCall"))
         self.assertEqual(len(p["passages"]), 1)
+
+
+class TestViaMolsheim(unittest.TestCase):
+    def destination(self, cle, *gares, origine="Strasbourg", destination="Sélestat"):
+        arrets = "".join(
+            f"<EstimatedCall><StopPointRef>FR:ScheduledStopPoint::{g}</StopPointRef>"
+            + heures("Arrival", "17:30", "17:30", None) + heures("Departure", "17:31", "17:31", None)
+            + "</EstimatedCall>" for g in gares)
+        t = (f"<EstimatedVehicleJourney><OriginName>{origine}</OriginName><DestinationName>{destination}"
+             f"</DestinationName><EstimatedCalls>{arrets}</EstimatedCalls></EstimatedVehicleJourney>")
+        return panneau(cle, t)["passages"][0]["destination"]
+
+    def test_depart(self):
+        self.assertEqual(self.destination("SNCF_87212027", GARE, "87214577", "87214056"), "Sélestat via Molsheim")
+        self.assertEqual(self.destination("SNCF_87212027", GARE, "87214056"), "Sélestat")
+
+    def test_molsheim_deja_passe(self):
+        self.assertEqual(self.destination("SNCF_87214510", GARE, "87214577", "87214510", "87214056"), "Sélestat")
+        self.assertEqual(self.destination("SNCF_87214577", GARE, "87214577", "87214056"), "Sélestat")
+
+    def test_arrivee(self):
+        self.assertEqual(self.destination("SNCFA_87212027", "87214056", "87214577", GARE, origine="Sélestat",
+                                          destination="Strasbourg"), "Sélestat via Molsheim")
+        self.assertEqual(self.destination("SNCFA_87212027", "87214056", GARE, origine="Sélestat",
+                                          destination="Strasbourg"), "Sélestat")
+
+    def test_autre_destination(self):
+        self.assertEqual(self.destination("SNCF_87212027", GARE, "87214577", destination="Saint-Dié-des-Vosges"),
+                         "Saint-Dié-des-Vosges")
+
+
+class TestAeroport(unittest.TestCase):
+    def aeroport(self, cle, *gares, saute=None):
+        arrets = "".join(
+            f"<EstimatedCall><StopPointRef>FR:ScheduledStopPoint::{g}</StopPointRef>"
+            + ("<Cancellation>true</Cancellation>" if g == saute else "")
+            + heures("Arrival", "17:30", "17:30", None) + heures("Departure", "17:31", "17:31", None)
+            + "</EstimatedCall>" for g in gares)
+        t = f"<EstimatedVehicleJourney><EstimatedCalls>{arrets}</EstimatedCalls></EstimatedVehicleJourney>"
+        return panneau(cle, t)["passages"][0]["aeroport"]
+
+    def test_depart(self):
+        self.assertTrue(self.aeroport("SNCF_87212027", GARE, "87214528", "87214577"))
+        self.assertFalse(self.aeroport("SNCF_87212027", "87214528", GARE))
+
+    def test_arrivee(self):
+        self.assertTrue(self.aeroport("SNCFA_87212027", "87214577", "87214528", GARE))
+        self.assertFalse(self.aeroport("SNCFA_87212027", GARE, "87214528"))
+
+    def test_arret_supprime(self):
+        self.assertFalse(self.aeroport("SNCF_87212027", GARE, "87214528", "87214577", saute="87214528"))
 
 
 class TestActualiser(unittest.TestCase):
