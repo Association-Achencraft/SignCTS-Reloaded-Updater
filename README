@@ -3,3 +3,20 @@
 Ce projet va de paire avec SignCTS Reloaded.
 
 Ce script python va fonctionner avec un Redis et y récupérer une liste d'IDSAE à mettre à jour depuis l'OpenData de la CTS
+
+## Trains SNCF
+
+Les clés qui commencent par `SNCF_` ou `SNCFA_` sont remplies avec les horaires de trains, à partir du flux public de la SNCF (sans clé d'API) :
+
+- `SNCF_87212027` : départs de la gare (ici Strasbourg)
+- `SNCF_87212027_4` : départs de la voie 4
+- `SNCFA_87212027` : arrivées en gare
+- `SNCFA_87212027_4` : arrivées sur la voie 4
+
+Les autres clés sont envoyées à la CTS comme avant.
+
+Le flux est lu toutes les `SNCF_UPDATE_INTERVAL` secondes (120 par défaut, à régler dans le `.env`). Il pèse environ 14 Mo par lecture, soit environ 10 Go par jour à 120 secondes. Sans clé SNCF dans Redis, il n'est pas téléchargé.
+
+Cette partie tourne à côté de la CTS : si la SNCF ne répond pas, les derniers horaires restent en place et la CTS continue.
+
+Tests : `python -m unittest`
