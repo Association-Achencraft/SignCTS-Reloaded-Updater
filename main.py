@@ -7,7 +7,7 @@ s = sched.scheduler(time.time, time.sleep)
 
 def useRegex(input):
     pattern = re.compile(r"[0-9]+[a-zA-Z]", re.IGNORECASE)
-    return pattern.match(input)
+    return pattern.fullmatch(input)
 
 
 def actualiser(sc):
@@ -38,14 +38,17 @@ def actualiser(sc):
         for passage in data:
             idsae = passage['MonitoringRef']
 
-            #commenté le 06/08/23
-            #if useRegex(idsae):
-            #    idsae = idsae[:-1]
+            #Un arrêt demandé sans lettre (230) revient avec le code de ses quais (230C, 230D...)
+            #On range donc le passage sous le quai ET sous l'arrêt
+            cles = [idsae]
+            if useRegex(idsae):
+                cles.append(idsae[:-1])
 
-            if not idsae in my_data:
-                my_data[idsae]={
-                    "passages":[],
-                }
+            for cle in cles:
+                if not cle in my_data:
+                    my_data[cle]={
+                        "passages":[],
+                    }
 
             ligne = passage['MonitoredVehicleJourney']['PublishedLineName']
             destination = passage['MonitoredVehicleJourney']['DestinationName']
@@ -59,11 +62,12 @@ def actualiser(sc):
                 continue
             mytime = dt.strftime("%d/%m/%Y %H:%M:%S")
 
-            my_data[idsae]['passages'].append({
-                "ligne":ligne,
-                "destination":destination,
-                "heure":mytime
-            })
+            for cle in cles:
+                my_data[cle]['passages'].append({
+                    "ligne":ligne,
+                    "destination":destination,
+                    "heure":mytime
+                })
 
         # print(my_data)
 
