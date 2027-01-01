@@ -31,7 +31,8 @@ def actualiser(sc):
         req = requests.get(path, auth=(os.getenv("TOKEN"), ''))
 
         #Nettoyage des données
-        data = req.json()['ServiceDelivery']['StopMonitoringDelivery'][0]['MonitoredStopVisit']
+        #MonitoredStopVisit est absent quand aucun arrêt n'a de passage
+        data = req.json()['ServiceDelivery']['StopMonitoringDelivery'][0].get('MonitoredStopVisit', [])
         my_data = {}
 
 
